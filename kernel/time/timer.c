@@ -496,13 +496,13 @@ static inline void timer_set_idx(struct timer_list *timer, unsigned int idx)
  * time.
  */
 #ifndef CONFIG_SCHED_WALT
-static inline unsigned calc_index(unsigned expires, unsigned lvl)
+static inline unsigned calc_index(unsigned long expires, unsigned lvl)
 {
 	expires = (expires + LVL_GRAN(lvl)) >> LVL_SHIFT(lvl);
 	return LVL_OFFS(lvl) + (expires & LVL_MASK);
 }
 #else
-static inline unsigned calc_index(unsigned expires, unsigned lvl)
+static inline unsigned calc_index(unsigned long expires, unsigned lvl)
 {
 	if (lvl != 0 && (expires & ~(UINT_MAX << LVL_SHIFT(lvl))))
 		expires = (expires + LVL_GRAN(lvl)) >> LVL_SHIFT(lvl);
