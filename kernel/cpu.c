@@ -1356,6 +1356,7 @@ int __freeze_secondary_cpus(int primary, bool suspend)
 	int cpu, error = 0;
 
 	cpu_maps_update_begin();
+	unaffine_perf_irqs();
 	if (primary == -1) {
 		primary = cpumask_first(cpu_online_mask);
 		if (!housekeeping_cpu(primary, HK_FLAG_TIMER))
@@ -1452,6 +1453,7 @@ void enable_nonboot_cpus(void)
 	arch_enable_nonboot_cpus_end();
 
 	cpumask_clear(frozen_cpus);
+	reaffine_perf_irqs(false);
 out:
 	cpu_maps_update_done();
 }

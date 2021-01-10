@@ -270,6 +270,11 @@ int irq_startup(struct irq_desc *desc, bool resend, bool force)
 	} else {
 		switch (__irq_startup_managed(desc, aff, force)) {
 		case IRQ_STARTUP_NORMAL:
+			if (irqd_has_set(d, IRQD_PERF_CRITICAL)) {
+				ret = __irq_startup(desc);
+				setup_perf_irq_locked(desc, desc->action->flags);
+				break;
+			}
 			if (d->chip->flags & IRQCHIP_AFFINITY_PRE_STARTUP)
 				irq_setup_affinity(desc);
 			ret = __irq_startup(desc);
