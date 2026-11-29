@@ -3,6 +3,7 @@
 # Build an SM-T733 (gts7fewifi) kernel that matches the stock T733XXS9DYF1
 # kernel closely enough for the stock vendor modules to load:
 #   - config:    vendor/gts7fewifi_eur_stock_defconfig (device /proc/config.gz)
+#                + vendor/gts7fewifi_custom.config (our changes; STOCK_ONLY=1 skips it)
 #   - compiler:  AOSP clang-r383902b1 (clang 11.0.2), the one stock was built with
 #   - linker:    ld.lld (required, otherwise Kconfig drops LTO_CLANG/CFI_CLANG)
 #   - release:   5.4.254-qgki-28692233-abT733XXS9DYF1 (must equal stock vermagic)
@@ -22,6 +23,8 @@
 #   STOCK_LOCALVERSION  suffix after "-qgki" (default -28692233-abT733XXS9DYF1);
 #                       set it to match `uname -r` on the target firmware
 #   OUT                 output directory (default ./out)
+#   STOCK_ONLY          set to 1 to build the plain stock config without
+#                       vendor/gts7fewifi_custom.config
 #   JOBS                parallel jobs (default nproc)
 
 set -euo pipefail
@@ -30,6 +33,8 @@ cd "$(dirname "$(readlink -f "$0")")"
 SRC=$(pwd)
 
 DEFCONFIG=vendor/gts7fewifi_eur_stock_defconfig
+FRAGMENT=vendor/gts7fewifi_custom.config
+STOCK_ONLY=${STOCK_ONLY:-0}
 STOCK_LOCALVERSION=${STOCK_LOCALVERSION:--28692233-abT733XXS9DYF1}
 OUT=${OUT:-$SRC/out}
 JOBS=${JOBS:-$(nproc)}
@@ -64,6 +69,14 @@ MAKE_ARGS=(
 
 mkdir -p "$OUT"
 make "${MAKE_ARGS[@]}" "$DEFCONFIG"
+if [ "$STOCK_ONLY" != 1 ]; then
+	make "${MAKE_ARGS[@]}" "$FRAGMENT"
+	# merge_config.sh only warns when a value doesn't stick; make it fatal
+	while IFS= read -r line; do
+		case "$line" in ''|'#'*) continue ;; esac
+		grep -qxF "$line" "$OUT/.config" || { echo "error: '$line' from $FRAGMENT did not apply" >&2; exit 1; }
+	done < "arch/arm64/configs/$FRAGMENT"
+fi
 make "${MAKE_ARGS[@]}"
 
 # Sanity checks: the features that silently disappear without ld.lld, and the
