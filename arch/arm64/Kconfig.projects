@@ -1,0 +1,12 @@
+config SEC_GTS7FEWIFI_PROJECT
+        default n
+        bool "Samsung GTS7FEWIFI Project"
+        help
+          Support for Samsung GTS7FEWIFI Project
+
+config MACH_GTS7FEWIFI_CHN_OPEN
+        default n
+        bool "Samsung GTS7FEWIFI CHN OPEN"
+        help
+          Support for Samsung GTS7FEWIFI CHN OPEN device.
+
