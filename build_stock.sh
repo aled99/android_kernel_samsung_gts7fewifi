@@ -1,0 +1,78 @@
+#!/bin/bash
+#
+# Build an SM-T733 (gts7fewifi) kernel that matches the stock T733XXS9DYF1
+# kernel closely enough for the stock vendor modules to load:
+#   - config:    vendor/gts7fewifi_eur_stock_defconfig (device /proc/config.gz)
+#   - compiler:  AOSP clang-r383902b1 (clang 11.0.2), the one stock was built with
+#   - linker:    ld.lld (required, otherwise Kconfig drops LTO_CLANG/CFI_CLANG)
+#   - release:   5.4.254-qgki-28692233-abT733XXS9DYF1 (must equal stock vermagic)
+#
+# Samsung's build_kernel.sh is kept untouched for reference; it uses GNU ld and
+# clang 10, which produces a kernel whose symbol CRCs don't match stock.
+#
+# Expected toolchain layout (relative to this directory):
+#   toolchain/clang-r383902b1/   AOSP prebuilts/clang/host/linux-x86,
+#                                android11-qpr3-release @ 7e2d7f3e8dba20760df041bf90ca5a15913631c8
+#   toolchain/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/
+#                                AOSP prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9,
+#                                android11-release @ 606f80986096476912e04e5c2913685a8f2c3b65
+#                                (binutils only; used as CROSS_COMPILE)
+#
+# Environment overrides:
+#   STOCK_LOCALVERSION  suffix after "-qgki" (default -28692233-abT733XXS9DYF1);
+#                       set it to match `uname -r` on the target firmware
+#   OUT                 output directory (default ./out)
+#   JOBS                parallel jobs (default nproc)
+
+set -euo pipefail
+
+cd "$(dirname "$(readlink -f "$0")")"
+SRC=$(pwd)
+
+DEFCONFIG=vendor/gts7fewifi_eur_stock_defconfig
+STOCK_LOCALVERSION=${STOCK_LOCALVERSION:--28692233-abT733XXS9DYF1}
+OUT=${OUT:-$SRC/out}
+JOBS=${JOBS:-$(nproc)}
+
+CLANG_DIR=$SRC/toolchain/clang-r383902b1/bin
+GCC_PREFIX=$SRC/toolchain/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/bin/aarch64-linux-android-
+
+for f in "$CLANG_DIR/clang" "$CLANG_DIR/ld.lld" "$CLANG_DIR/llvm-ar" "${GCC_PREFIX}objcopy"; do
+	[ -x "$f" ] || { echo "error: missing toolchain binary: $f (see header of $0)" >&2; exit 1; }
+done
+
+export ARCH=arm64
+export PROJECT_NAME=gts7fewifi          # selects techpack/audio/config/lahaina_gts7fe.*
+export PATH=$CLANG_DIR:$PATH            # LTO calls llvm-ar/llvm-nm by bare name
+
+# An empty .scmversion stops scripts/setlocalversion from appending -g<hash>
+# (CONFIG_LOCALVERSION_AUTO=y), which would break the vermagic match.
+: > "$SRC/.scmversion"
+
+MAKE_ARGS=(
+	-j"$JOBS" -C "$SRC" O="$OUT"
+	ARCH=arm64
+	CROSS_COMPILE="$GCC_PREFIX"
+	CLANG_TRIPLE=aarch64-linux-gnu-
+	REAL_CC="$CLANG_DIR/clang"
+	LD="$CLANG_DIR/ld.lld"
+	DTC_EXT="$SRC/tools/dtc"
+	CONFIG_BUILD_ARM64_DT_OVERLAY=y
+	CONFIG_SECTION_MISMATCH_WARN_ONLY=y
+	LOCALVERSION="$STOCK_LOCALVERSION"
+)
+
+mkdir -p "$OUT"
+make "${MAKE_ARGS[@]}" "$DEFCONFIG"
+make "${MAKE_ARGS[@]}"
+
+# Sanity checks: the features that silently disappear without ld.lld, and the
+# release string the vendor modules' vermagic is checked against.
+for opt in CONFIG_LTO_CLANG CONFIG_CFI_CLANG CONFIG_LD_IS_LLD; do
+	grep -q "^$opt=y" "$OUT/.config" || { echo "error: $opt is not set in $OUT/.config" >&2; exit 1; }
+done
+release=$(cat "$OUT/include/config/kernel.release")
+expected="5.4.254-qgki$STOCK_LOCALVERSION"
+[ "$release" = "$expected" ] || { echo "error: kernel release '$release' != '$expected'" >&2; exit 1; }
+
+echo "Built $OUT/arch/arm64/boot/Image ($release)"
