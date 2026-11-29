@@ -70,6 +70,7 @@ MAKE_ARGS=(
 mkdir -p "$OUT"
 make "${MAKE_ARGS[@]}" "$DEFCONFIG"
 if [ "$STOCK_ONLY" != 1 ]; then
+	cp "$OUT/.config" "$OUT/.config.stock"
 	make "${MAKE_ARGS[@]}" "$FRAGMENT"
 	# merge_config.sh only warns when a value doesn't stick; make it fatal
 	while IFS= read -r line; do
@@ -81,6 +82,15 @@ if [ "$STOCK_ONLY" != 1 ]; then
 		*) grep -qxF "$line" "$OUT/.config" ;;
 		esac || { echo "error: '$line' from $FRAGMENT did not apply" >&2; exit 1; }
 	done < "arch/arm64/configs/$FRAGMENT"
+	# Every option that differs from the stock config must be named in the
+	# fragment; anything else is a Kconfig dependency side effect.
+	unexpected=$({ diff <(grep '^CONFIG_' "$OUT/.config.stock" | sort) \
+			    <(grep '^CONFIG_' "$OUT/.config" | sort) || true; } |
+		sed -n 's/^[<>] \(CONFIG_[A-Za-z0-9_]*\)=.*/\1/p' | sort -u |
+		while read -r opt; do
+			grep -qE "^(# )?$opt[= ]" "arch/arm64/configs/$FRAGMENT" || echo "$opt"
+		done)
+	[ -z "$unexpected" ] || { echo "error: $FRAGMENT changed options it doesn't name:" $unexpected >&2; exit 1; }
 fi
 make "${MAKE_ARGS[@]}"
 
