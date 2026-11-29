@@ -73,8 +73,13 @@ if [ "$STOCK_ONLY" != 1 ]; then
 	make "${MAKE_ARGS[@]}" "$FRAGMENT"
 	# merge_config.sh only warns when a value doesn't stick; make it fatal
 	while IFS= read -r line; do
-		case "$line" in ''|'#'*) continue ;; esac
-		grep -qxF "$line" "$OUT/.config" || { echo "error: '$line' from $FRAGMENT did not apply" >&2; exit 1; }
+		case "$line" in
+		'# CONFIG_'*' is not set')
+			opt=${line#\# }; opt=${opt%% *}
+			! grep -q "^$opt=" "$OUT/.config" ;;
+		''|'#'*) continue ;;
+		*) grep -qxF "$line" "$OUT/.config" ;;
+		esac || { echo "error: '$line' from $FRAGMENT did not apply" >&2; exit 1; }
 	done < "arch/arm64/configs/$FRAGMENT"
 fi
 make "${MAKE_ARGS[@]}"
