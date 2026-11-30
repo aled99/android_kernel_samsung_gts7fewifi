@@ -220,4 +220,8 @@ obj-$(CONFIG_WCD_DSP_GLINK) += wglink_dlkm.o
 wglink_dlkm-y := $(WDSP_GLINK)
 
 # inject some build related information
-CDEFINES += -DBUILD_TIMESTAMP=\"$(shell date -u +'%Y-%m-%dT%H:%M:%SZ')\"
+# Evaluate the timestamp once: CDEFINES is recursively expanded and ends up in
+# the exported KBUILD_CPPFLAGS, so an inline $(shell) would run again on every
+# expansion, which GNU make 4.4 also does when exporting to $(shell) calls.
+AUDIO_IPC_BUILD_TIMESTAMP := $(shell date -u +'%Y-%m-%dT%H:%M:%SZ')
+CDEFINES += -DBUILD_TIMESTAMP=\"$(AUDIO_IPC_BUILD_TIMESTAMP)\"
