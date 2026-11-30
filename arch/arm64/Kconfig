@@ -1440,6 +1440,16 @@ config ARM64_PAN
 	 The feature is detected at runtime, and will remain as a 'nop'
 	 instruction if the cpu does not implement the feature.
 
+config ARM64_TUNE_CORTEX_A55
+	bool "Generate code for Cortex-A55 (ARMv8.2-A) CPUs"
+	default n
+	help
+	  Build the kernel with -mcpu=cortex-a55. This lets the compiler use
+	  ARMv8.2-A instructions and schedule code for the Cortex-A55.
+
+	  Only enable this for SoCs whose cores all implement at least the
+	  Cortex-A55 feature set, such as Cortex-A55 + Cortex-A7x/A78 designs.
+
 config ARM64_LSE_ATOMICS
 	bool "Atomic instructions"
 	depends on JUMP_LABEL

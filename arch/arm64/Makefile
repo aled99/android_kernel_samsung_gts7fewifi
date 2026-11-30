@@ -59,6 +59,14 @@ else
 KBUILD_CFLAGS	+= -mgeneral-regs-only
 endif
 
+ifeq ($(CONFIG_ARM64_TUNE_CORTEX_A55), y)
+# Kryo 570 (SM7325): Cortex-A55 + Cortex-A78. Both implement the same ARMv8.2-A
+# feature set, so A55 code generation is valid on every core. Clang 11 ignores
+# -mtune on arm64 and has no A78 model, so -mcpu also picks the A55 scheduling
+# model, which matters most for the in-order little cores.
+KBUILD_CFLAGS	+= $(call cc-option,-mcpu=cortex-a55)
+endif
+
 KBUILD_CFLAGS	+= $(lseinstr) $(brokengasinst)	\
 		   $(compat_vdso) $(cc_has_k_constraint)
 KBUILD_CFLAGS	+= -fno-asynchronous-unwind-tables
