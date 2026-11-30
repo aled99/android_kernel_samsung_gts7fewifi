@@ -931,8 +931,14 @@ CC_FLAGS_LTO_CLANG := -flto
 endif
 CC_FLAGS_LTO_CLANG += -fvisibility=default
 
+ifdef CONFIG_CC_OPTIMIZE_FOR_PERFORMANCE_O3
+# Optimize at link time at the same level as at compile time, and keep
+# LLVM's default cross-module import limit instead of the size-oriented one
+LD_FLAGS_LTO_CLANG := --lto-O3
+else
 # Limit inlining across translation units to reduce binary size
 LD_FLAGS_LTO_CLANG := -mllvm -import-instr-limit=5
+endif
 
 KBUILD_LDFLAGS += $(LD_FLAGS_LTO_CLANG)
 KBUILD_LDFLAGS_MODULE += $(LD_FLAGS_LTO_CLANG)
