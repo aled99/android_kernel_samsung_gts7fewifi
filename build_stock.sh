@@ -26,6 +26,8 @@
 #   STOCK_ONLY          set to 1 to build the plain stock config without
 #                       vendor/gts7fewifi_custom.config
 #   JOBS                parallel jobs (default nproc)
+#   CCACHE              set to 0 to compile without ccache (used by default
+#                       when it is installed)
 #   CLANG               toolchain/ directory to compile with (default
 #                       clang-r383902b1). Also tested: clang-r416183b (clang
 #                       12.0.5, android12-release @ 3f17560d9bd0), the
@@ -61,12 +63,19 @@ export PATH=$CLANG_DIR:$PATH            # LTO calls llvm-ar/llvm-nm by bare name
 # (CONFIG_LOCALVERSION_AUTO=y), which would break the vermagic match.
 : > "$SRC/.scmversion"
 
+# ccache goes inside REAL_CC, after Samsung's gcc-wrapper.py, so the wrapper
+# still sees (replayed) warnings on cache hits.
+REAL_CC="$CLANG_DIR/clang"
+if [ "${CCACHE:-1}" != 0 ] && command -v ccache >/dev/null; then
+	REAL_CC="ccache $REAL_CC"
+fi
+
 MAKE_ARGS=(
 	-j"$JOBS" -C "$SRC" O="$OUT"
 	ARCH=arm64
 	CROSS_COMPILE="$GCC_PREFIX"
 	CLANG_TRIPLE=aarch64-linux-gnu-
-	REAL_CC="$CLANG_DIR/clang"
+	REAL_CC="$REAL_CC"
 	LD="$CLANG_DIR/ld.lld"
 	DTC_EXT="$SRC/tools/dtc"
 	CONFIG_BUILD_ARM64_DT_OVERLAY=y
