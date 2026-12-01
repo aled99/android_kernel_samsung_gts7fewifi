@@ -42,7 +42,8 @@ JOBS=${JOBS:-$(nproc)}
 CLANG_DIR=$SRC/toolchain/clang-r383902b1/bin
 GCC_PREFIX=$SRC/toolchain/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/bin/aarch64-linux-android-
 
-for f in "$CLANG_DIR/clang" "$CLANG_DIR/ld.lld" "$CLANG_DIR/llvm-ar" "${GCC_PREFIX}objcopy"; do
+for f in "$CLANG_DIR/clang" "$CLANG_DIR/ld.lld" "$CLANG_DIR/llvm-ar" "$CLANG_DIR/llvm-nm" \
+	 "$CLANG_DIR/llvm-objcopy" "${GCC_PREFIX}objcopy"; do
 	[ -x "$f" ] || { echo "error: missing toolchain binary: $f (see header of $0)" >&2; exit 1; }
 done
 
@@ -66,6 +67,13 @@ MAKE_ARGS=(
 	CONFIG_SECTION_MISMATCH_WARN_ONLY=y
 	LOCALVERSION="$STOCK_LOCALVERSION"
 )
+# GNU nm/objcopy 2.27 can't read RELR sections, so Kconfig's
+# TOOLS_SUPPORT_RELR is false with them. Use the LLVM ones for our builds so
+# CONFIG_RELR packs vmlinux's ~133k relative relocations (3 MB of .rela.dyn).
+# The plain stock build keeps GNU binutils, like the stock kernel.
+if [ "$STOCK_ONLY" != 1 ]; then
+	MAKE_ARGS+=(NM="$CLANG_DIR/llvm-nm" OBJCOPY="$CLANG_DIR/llvm-objcopy")
+fi
 
 mkdir -p "$OUT"
 make "${MAKE_ARGS[@]}" "$DEFCONFIG"
