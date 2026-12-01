@@ -26,6 +26,11 @@
 #   STOCK_ONLY          set to 1 to build the plain stock config without
 #                       vendor/gts7fewifi_custom.config
 #   JOBS                parallel jobs (default nproc)
+#   CLANG               toolchain/ directory to compile with (default
+#                       clang-r383902b1). Also tested: clang-r416183b (clang
+#                       12.0.5, android12-release @ 3f17560d9bd0), the
+#                       compiler of the android12-5.4 kernels. Symbol CRCs
+#                       come from genksyms, so they don't depend on it.
 
 set -euo pipefail
 
@@ -39,7 +44,8 @@ STOCK_LOCALVERSION=${STOCK_LOCALVERSION:--28692233-abT733XXS9DYF1}
 OUT=${OUT:-$SRC/out}
 JOBS=${JOBS:-$(nproc)}
 
-CLANG_DIR=$SRC/toolchain/clang-r383902b1/bin
+CLANG=${CLANG:-clang-r383902b1}
+CLANG_DIR=$SRC/toolchain/$CLANG/bin
 GCC_PREFIX=$SRC/toolchain/gcc/linux-x86/aarch64/aarch64-linux-android-4.9/bin/aarch64-linux-android-
 
 for f in "$CLANG_DIR/clang" "$CLANG_DIR/ld.lld" "$CLANG_DIR/llvm-ar" "$CLANG_DIR/llvm-nm" \
