@@ -1465,6 +1465,19 @@ config ARM64_LSE_ATOMICS
 	  built with binutils >= 2.25 in order for the new instructions
 	  to be used.
 
+config ARM64_LSE_ATOMICS_ONLY
+	bool "Always use LSE atomic instructions"
+	depends on ARM64_LSE_ATOMICS
+	default n
+	help
+	  Use the ARMv8.1 LSE atomic instructions unconditionally instead of
+	  choosing between them and LL/SC sequences at runtime. This removes
+	  the static branch in front of every atomic operation and the
+	  out-of-line LL/SC fallbacks.
+
+	  The resulting kernel only runs on CPUs that implement LSE. Only
+	  enable this for SoCs whose cores all implement ARMv8.1 or later.
+
 config ARM64_VHE
 	bool "Enable support for Virtualization Host Extensions (VHE)"
 	default y
