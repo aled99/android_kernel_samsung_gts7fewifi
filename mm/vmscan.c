@@ -3464,10 +3464,11 @@ retry:
 }
 
 /*
- * Stop kswapd once no allocation is waiting on it (vm.kswapd_early_stop);
- * 0 restores the stock behaviour of reclaiming up to the high watermark.
+ * Stop kswapd once no allocation is waiting on it (vm.kswapd_early_stop=1).
+ * Off by default: on the Tab S7 FE (7.5 GB, zram) it pushed allocations
+ * into direct reclaim (allocstalls 3 -> 65 per 3 GB hog run).
  */
-int sysctl_kswapd_early_stop __read_mostly = 1;
+int sysctl_kswapd_early_stop __read_mostly;
 
 static bool allow_direct_reclaim(pg_data_t *pgdat, bool using_kswapd)
 {
