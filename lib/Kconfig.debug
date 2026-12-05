@@ -1424,6 +1424,18 @@ config DEBUG_LIST
 
 	  If unsure, say N.
 
+config DEBUG_LIST_MODULES_ONLY
+	bool "Skip linked list checks in built-in code"
+	depends on DEBUG_LIST
+	help
+	  Keep __list_add_valid() and __list_del_entry_valid() built and
+	  exported, so modules compiled with DEBUG_LIST still load and keep
+	  their checks, but let built-in code use the inline no-op versions.
+	  Removes a function call and several loads and compares from every
+	  list_add()/list_del() in the kernel proper.
+
+	  If unsure, say N.
+
 config DEBUG_PLIST
 	bool "Debug priority linked list manipulation"
 	depends on DEBUG_KERNEL

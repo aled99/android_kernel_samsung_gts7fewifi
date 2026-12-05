@@ -5,6 +5,9 @@
  * This file contains the linked list validation for DEBUG_LIST.
  */
 
+/* define the exported checks even with CONFIG_DEBUG_LIST_MODULES_ONLY */
+#define LIST_DEBUG_IMPL
+
 #include <linux/export.h>
 #include <linux/list.h>
 #include <linux/bug.h>

@@ -29,7 +29,17 @@ static inline void INIT_LIST_HEAD(struct list_head *list)
 	list->prev = list;
 }
 
-#ifdef CONFIG_DEBUG_LIST
+/*
+ * With CONFIG_DEBUG_LIST_MODULES_ONLY the checks stay exported (and are
+ * used by modules), but built-in code gets the inline no-op versions.
+ */
+#if defined(CONFIG_DEBUG_LIST) && \
+	(!defined(CONFIG_DEBUG_LIST_MODULES_ONLY) || defined(MODULE) || \
+	 defined(LIST_DEBUG_IMPL))
+#define LIST_DEBUG_CHECKS 1
+#endif
+
+#ifdef LIST_DEBUG_CHECKS
 extern bool __list_add_valid(struct list_head *new,
 			      struct list_head *prev,
 			      struct list_head *next);
