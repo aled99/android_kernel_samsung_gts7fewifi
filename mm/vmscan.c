@@ -3463,6 +3463,12 @@ retry:
 	return 0;
 }
 
+/*
+ * Stop kswapd once no allocation is waiting on it (vm.kswapd_early_stop);
+ * 0 restores the stock behaviour of reclaiming up to the high watermark.
+ */
+int sysctl_kswapd_early_stop __read_mostly = 1;
+
 static bool allow_direct_reclaim(pg_data_t *pgdat, bool using_kswapd)
 {
 	struct zone *zone;
@@ -4067,7 +4073,8 @@ restart:
 		ret = try_to_freeze();
 		__fs_reclaim_acquire();
 		if (ret || kthread_should_stop() ||
-		    !atomic_long_read(&kswapd_waiters))
+		    (READ_ONCE(sysctl_kswapd_early_stop) &&
+		     !atomic_long_read(&kswapd_waiters)))
 			break;
 
 		/*
