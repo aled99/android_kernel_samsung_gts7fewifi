@@ -88,7 +88,7 @@ __lse_atomic_add_return##name(int i, atomic_t *v)			\
 static __always_inline int						\
 __lse_atomic_sub_return##name(int i, atomic_t *v)			\
 {									\
-	return __lse_atomic_fetch_sub(i, v) - i;			\
+	return __lse_atomic_fetch_sub##name(i, v) - i;		\
 }
 
 ATOMIC_OP_ADD_SUB_RETURN(_relaxed)
