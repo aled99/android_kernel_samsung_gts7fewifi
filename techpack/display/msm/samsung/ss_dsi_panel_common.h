@@ -110,13 +110,7 @@ Copyright (C) 2012, Samsung Electronics. All rights reserved.
 
 extern bool enable_pr_debug;
 
-#define LCD_DEBUG(V, X, ...)	\
-		do {	\
-			if (enable_pr_debug)	\
-				pr_info("[SDE_%d] %s : "X, V ? V->ndx : 0, __func__, ## __VA_ARGS__);\
-			else	\
-				pr_debug("[SDE_%d] %s : "X, V ? V->ndx : 0, __func__, ## __VA_ARGS__);\
-		} while (0)	\
+#define LCD_DEBUG(V, X, ...) no_printk("%p " X, V, ## __VA_ARGS__)
 
 #if IS_ENABLED(CONFIG_SEC_KUNIT)
 /* Too much log causes kunit test app crash */
@@ -130,12 +124,8 @@ extern bool enable_pr_debug;
 #define LCD_INFO_ONCE(V, X, ...) pr_info_once("[%d.%d][SDE_%d] %s : "X, ktime_to_ms(ktime_get())/1000, ktime_to_ms(ktime_get())%1000, V ? V->ndx : 0, __func__, ## __VA_ARGS__)
 #define LCD_ERR(V, X, ...) pr_err("[%d.%d][SDE_%d] %s : error: "X, ktime_to_ms(ktime_get())/1000, ktime_to_ms(ktime_get())%1000, V ? V->ndx : 0, __func__, ## __VA_ARGS__)
 #else
-#define LCD_INFO_IF(V, X, ...) \
-	do { \
-		if (V->debug_data && V->debug_data->print_cmds) \
-			pr_info("[SDE_%d] %s : "X, V ? V->ndx : 0, __func__, ## __VA_ARGS__); \
-	} while (0)
-#define LCD_INFO(V, X, ...) pr_info("[SDE_%d] %s : "X, V ? V->ndx : 0, __func__, ## __VA_ARGS__)
+#define LCD_INFO_IF(V, X, ...) no_printk("%p " X, V, ## __VA_ARGS__)
+#define LCD_INFO(V, X, ...) no_printk("%p " X, V, ## __VA_ARGS__)
 #define LCD_INFO_ONCE(V, X, ...) pr_info_once("[SDE_%d] %s : "X, V ? V->ndx : 0, __func__, ## __VA_ARGS__)
 #define LCD_ERR(V, X, ...) pr_err("[SDE_%d] %s : error: "X, V ? V->ndx : 0, __func__, ## __VA_ARGS__)
 #endif /* #ifdef CONFIG_SEC_KUNIT */
