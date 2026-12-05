@@ -493,7 +493,8 @@ config SCHED_CASS
 	  CASS is chosen at runtime with /proc/sys/kernel/sched_cass:
 	    0: WALT's energy aware placement for every task (stock behavior)
 	    1: CASS, except for tasks WALT boosts or colocates (related
-	       thread groups, e.g. the top-app's UI and render threads)
+	       thread groups, e.g. the top-app's UI and render threads);
+	       the default
 	    2: CASS, except for tasks WALT boosts
 
 config BSD_PROCESS_ACCT

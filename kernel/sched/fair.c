@@ -7533,7 +7533,7 @@ fail:
 #ifdef CONFIG_SCHED_CASS
 #include "cass.c"
 
-unsigned int __read_mostly sysctl_sched_cass;
+unsigned int __read_mostly sysctl_sched_cass = 1;
 
 /* Returns true if CASS should place @p rather than WALT */
 static inline bool cass_wants_task(struct task_struct *p)
