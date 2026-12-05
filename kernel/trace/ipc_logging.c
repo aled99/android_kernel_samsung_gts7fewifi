@@ -322,6 +322,9 @@ void ipc_log_write(void *ctxt, struct encode_context *ectxt)
 		return;
 	}
 
+	if (IS_ENABLED(CONFIG_IPC_LOGGING_DISCARD))
+		return;
+
 	read_lock_irqsave(&context_list_lock_lha1, flags);
 	spin_lock(&ilctxt->context_lock_lhb1);
 	while (ilctxt->write_avail <= ectxt->offset)
@@ -537,6 +540,9 @@ int ipc_log_string(void *ilctxt, const char *fmt, ...)
 
 	if (!ilctxt)
 		return -EINVAL;
+
+	if (IS_ENABLED(CONFIG_IPC_LOGGING_DISCARD))
+		return 0;
 
 	msg_encode_start(&ectxt, TSV_TYPE_STRING);
 	tsv_timestamp_write(&ectxt);

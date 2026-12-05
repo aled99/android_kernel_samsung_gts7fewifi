@@ -99,6 +99,17 @@ config IPC_LOGGING
 
 	  If in doubt, say no.
 
+config IPC_LOGGING_DISCARD
+	bool "Discard IPC log messages"
+	depends on IPC_LOGGING
+	help
+	  Keep the IPC logging API (and its exported symbols, so prebuilt
+	  modules that use it still load) but discard every message instead
+	  of formatting it into the log buffers. Many drivers log every
+	  transaction (RPMh requests, GLINK packets, SMP2P, GPI DMA), so
+	  this removes a vsnprintf and a locked buffer copy from those
+	  paths. The ipc_logging debugfs files stay, but remain empty.
+
 config IPC_LOG_MINIDUMP_BUFFERS
         int "Ipc log buffers count that can be dumped with minidump"
 	depends on IPC_LOGGING
