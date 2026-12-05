@@ -21,6 +21,9 @@
 
 #include <linux/clk.h>
 #include <linux/regulator/consumer.h>
+#include <linux/kthread.h>
+#include <linux/llist.h>
+#include <linux/workqueue.h>
 
 #include "msm_drv.h"
 
@@ -156,9 +159,30 @@ struct msm_kms {
  * with the ->state ptr.  On ->atomic_state_clear() the ->state ptr
  * is kfree'd and set back to NULL.
  */
+struct msm_commit {
+	uint32_t crtc_mask;
+	uint32_t plane_mask;
+	bool nonblock;
+	union {
+		struct kthread_work commit_work;
+		struct work_struct clean_work;
+	};
+};
+
 struct msm_kms_state {
 	struct drm_atomic_state base;
 	void *state;
+	struct msm_commit commit;
+	/*
+	 * Everything below `commit` may not be allocated. `crtcs` must come
+	 * right after `commit`: msm_atomic_state_free() compares base.crtcs
+	 * against its address to tell a fully allocated, recyclable struct
+	 * from a partially allocated one.
+	 */
+	struct __drm_crtcs_state crtcs[MAX_CRTCS];
+	struct __drm_connnectors_state connectors[MAX_CONNECTORS];
+	struct __drm_planes_state planes[MAX_PLANES];
+	struct llist_node llist;
 };
 #define to_kms_state(x) container_of(x, struct msm_kms_state, base)
 
