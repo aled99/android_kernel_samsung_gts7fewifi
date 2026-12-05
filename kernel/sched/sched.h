@@ -1726,7 +1726,21 @@ enum {
  */
 extern const_debug unsigned int sysctl_sched_features;
 
-#ifdef CONFIG_JUMP_LABEL
+#ifndef CONFIG_DEBUG_FS
+/*
+ * The features can only be changed through debugfs (sched_features). Without
+ * it they keep their defaults forever, so let the compiler resolve them and
+ * optimize the hot scheduler paths accordingly.
+ */
+#define SCHED_FEAT(name, enabled)	__SCHED_FEAT_DEFAULT_##name = !!(enabled),
+enum {
+#include "features.h"
+};
+#undef SCHED_FEAT
+
+#define sched_feat(x) (__SCHED_FEAT_DEFAULT_##x)
+
+#elif defined(CONFIG_JUMP_LABEL)
 #define SCHED_FEAT(name, enabled)					\
 static __always_inline bool static_branch_##name(struct static_key *key) \
 {									\
@@ -1739,7 +1753,7 @@ static __always_inline bool static_branch_##name(struct static_key *key) \
 extern struct static_key sched_feat_keys[__SCHED_FEAT_NR];
 #define sched_feat(x) (static_branch_##x(&sched_feat_keys[__SCHED_FEAT_##x]))
 
-#else /* !CONFIG_JUMP_LABEL */
+#else /* !CONFIG_DEBUG_FS || !CONFIG_JUMP_LABEL */
 
 #define sched_feat(x) (sysctl_sched_features & (1UL << __SCHED_FEAT_##x))
 
