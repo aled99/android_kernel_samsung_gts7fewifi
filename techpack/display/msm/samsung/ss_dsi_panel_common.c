@@ -1396,7 +1396,8 @@ static int ss_esd_touch_notifier_cb(struct notifier_block *nb,
 	schedule_work(&conn->status_work.work);
 
 	LCD_INFO(vdd, "Panel Recovery ESD, nofity val:%x, Recovery Count = %d\n",
-			val, vdd->panel_recovery_cnt++);
+			val, vdd->panel_recovery_cnt);
+	vdd->panel_recovery_cnt++;
 	SS_XLOG(vdd->panel_recovery_cnt);
 	inc_dpui_u32_field(DPUI_KEY_QCT_RCV_CNT, 1);
 
@@ -3691,7 +3692,8 @@ __visible_for_testing irqreturn_t esd_irq_handler(int irq, void *handle)
 
 	schedule_work(&conn->status_work.work);
 
-	LCD_INFO(vdd, "Panel Recovery(ESD, irq%d), Trial Count = %d\n", irq, vdd->panel_recovery_cnt++);
+	LCD_INFO(vdd, "Panel Recovery(ESD, irq%d), Trial Count = %d\n", irq, vdd->panel_recovery_cnt);
+	vdd->panel_recovery_cnt++;
 	SS_XLOG(vdd->ndx, vdd->panel_recovery_cnt);
 	inc_dpui_u32_field(DPUI_KEY_QCT_RCV_CNT, 1);
 
@@ -3872,7 +3874,8 @@ void ss_panel_recovery(struct samsung_display_driver_data *vdd)
 		LCD_ERR(vdd, "esd recovery is not enabled yet");
 		return;
 	}
-	LCD_INFO(vdd, "Panel Recovery, Trial Count = %d\n", vdd->panel_recovery_cnt++);
+	LCD_INFO(vdd, "Panel Recovery, Trial Count = %d\n", vdd->panel_recovery_cnt);
+	vdd->panel_recovery_cnt++;
 	SS_XLOG(vdd->panel_recovery_cnt);
 	inc_dpui_u32_field(DPUI_KEY_QCT_RCV_CNT, 1);
 
