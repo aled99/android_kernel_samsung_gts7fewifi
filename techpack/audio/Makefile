@@ -5,15 +5,15 @@ include $(srctree)/techpack/audio/config/gvmauto.conf
 endif
 ifeq ($(CONFIG_ARCH_SDXPOORWILLS), y)
 include $(srctree)/techpack/audio/config/sdxpoorwillsauto.conf
-export
+export $(filter CONFIG_%,$(.VARIABLES))
 endif
 ifeq ($(CONFIG_ARCH_SM8150), y)
 include $(srctree)/techpack/audio/config/sm8150auto.conf
-export
+export $(filter CONFIG_%,$(.VARIABLES))
 endif
 ifeq ($(CONFIG_ARCH_SDMSHRIKE), y)
 include $(srctree)/techpack/audio/config/sm8150auto.conf
-export
+export $(filter CONFIG_%,$(.VARIABLES))
 endif
 ifeq ($(CONFIG_ARCH_KONA), y)
 include $(srctree)/techpack/audio/config/konaauto.conf
@@ -34,7 +34,7 @@ include $(srctree)/techpack/audio/config/lahaina_gtact4pro.conf
 else
 include $(srctree)/techpack/audio/config/lahainaauto.conf
 endif
-export
+export $(filter CONFIG_%,$(.VARIABLES))
 endif
 ifeq ($(CONFIG_ARCH_HOLI), y)
 include $(srctree)/techpack/audio/config/holiauto.conf
