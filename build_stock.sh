@@ -26,6 +26,8 @@
 #   STOCK_ONLY          set to 1 to build the plain stock config without
 #                       vendor/gts7fewifi_custom.config
 #   JOBS                parallel jobs (default nproc)
+#   THINLTO_JOBS        ld.lld ThinLTO backend threads (default JOBS; lld's
+#                       own default is the physical core count)
 #   CCACHE              set to 0 to compile without ccache (used by default
 #                       when it is installed)
 #   CLANG               toolchain/ directory to compile with (default
@@ -45,6 +47,7 @@ STOCK_ONLY=${STOCK_ONLY:-0}
 STOCK_LOCALVERSION=${STOCK_LOCALVERSION:--28692233-abT733XXS9DYF1}
 OUT=${OUT:-$SRC/out}
 JOBS=${JOBS:-$(nproc)}
+THINLTO_JOBS=${THINLTO_JOBS:-$JOBS}
 
 CLANG=${CLANG:-clang-r383902b1}
 CLANG_DIR=$SRC/toolchain/$CLANG/bin
@@ -81,6 +84,7 @@ MAKE_ARGS=(
 	CONFIG_BUILD_ARM64_DT_OVERLAY=y
 	CONFIG_SECTION_MISMATCH_WARN_ONLY=y
 	LOCALVERSION="$STOCK_LOCALVERSION"
+	THINLTO_JOBS="$THINLTO_JOBS"
 )
 # GNU nm/objcopy 2.27 can't read RELR sections, so Kconfig's
 # TOOLS_SUPPORT_RELR is false with them. Use the LLVM ones for our builds so

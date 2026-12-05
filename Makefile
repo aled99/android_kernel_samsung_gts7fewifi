@@ -928,6 +928,10 @@ CC_FLAGS_LTO_CLANG := -flto=thin $(call cc-option, -fsplit-lto-unit)
 KBUILD_LDFLAGS	+= --thinlto-cache-dir=.thinlto-cache
 # lld's default lets the cache grow to 75% of the free disk space
 KBUILD_LDFLAGS	+= --thinlto-cache-policy=cache_size_bytes=10g
+# lld 11 defaults to one ThinLTO backend job per physical core
+ifneq ($(THINLTO_JOBS),)
+KBUILD_LDFLAGS	+= --thinlto-jobs=$(THINLTO_JOBS)
+endif
 else
 CC_FLAGS_LTO_CLANG := -flto
 endif
