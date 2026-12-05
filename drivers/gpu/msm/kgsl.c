@@ -681,11 +681,11 @@ int kgsl_context_init(struct kgsl_device_private *dev_priv,
 	if (id == -ENOSPC) {
 		/*
 		 * Before declaring that there are no contexts left try
-		 * flushing the event workqueue just in case there are
+		 * flushing the event worker just in case there are
 		 * detached contexts waiting to finish
 		 */
 
-		flush_workqueue(device->events_wq);
+		kthread_flush_worker(device->events_worker);
 		id = _kgsl_get_context_id(device);
 	}
 
@@ -4523,13 +4523,21 @@ int kgsl_device_platform_probe(struct kgsl_device *device)
 	device->pwrctrl.interrupt_num = status;
 	disable_irq(device->pwrctrl.interrupt_num);
 
-	device->events_wq = alloc_workqueue("kgsl-events",
-		WQ_UNBOUND | WQ_MEM_RECLAIM | WQ_SYSFS | WQ_HIGHPRI, 0);
-
-	if (!device->events_wq) {
-		dev_err(device->dev, "Failed to allocate events workqueue\n");
-		status = -ENOMEM;
+	device->events_worker = kthread_create_worker(0, "kgsl-events");
+	if (IS_ERR(device->events_worker)) {
+		status = PTR_ERR(device->events_worker);
+		device->events_worker = NULL;
+		dev_err(device->dev, "Failed to create events worker ret=%d\n",
+			status);
 		goto error_pwrctrl_close;
+	}
+
+	{
+		/* Same priority as sched_set_fifo() on newer kernels */
+		struct sched_param param = { .sched_priority = MAX_RT_PRIO / 2 };
+
+		sched_setscheduler_nocheck(device->events_worker->task,
+					   SCHED_FIFO, &param);
 	}
 
 	/* This can return -EPROBE_DEFER */
@@ -4556,9 +4564,9 @@ int kgsl_device_platform_probe(struct kgsl_device *device)
 	return 0;
 
 error_pwrctrl_close:
-	if (device->events_wq) {
-		destroy_workqueue(device->events_wq);
-		device->events_wq = NULL;
+	if (device->events_worker) {
+		kthread_destroy_worker(device->events_worker);
+		device->events_worker = NULL;
 	}
 
 	kgsl_pwrctrl_close(device);
@@ -4569,9 +4577,9 @@ error:
 
 void kgsl_device_platform_remove(struct kgsl_device *device)
 {
-	if (device->events_wq) {
-		destroy_workqueue(device->events_wq);
-		device->events_wq = NULL;
+	if (device->events_worker) {
+		kthread_destroy_worker(device->events_worker);
+		device->events_worker = NULL;
 	}
 
 	kgsl_device_snapshot_close(device);
