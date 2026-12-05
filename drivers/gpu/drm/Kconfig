@@ -41,6 +41,19 @@ config DRM_DP_AUX_CHARDEV
 	  read and write values to arbitrary DPCD registers on the DP aux
 	  channel.
 
+config DRM_DEBUG_PRINT
+	bool "Enable DRM debug prints"
+	depends on DRM
+	default y
+	help
+	  Build drm_dbg() and drm_dev_dbg(), behind DRM_DEBUG*(),
+	  DRM_DEV_DEBUG*() and the drm.debug module parameter. When disabled
+	  they become empty inline functions, which removes a function call
+	  and a drm_debug check from every debug print in the DRM core and
+	  drivers.
+
+	  If in doubt, say "Y".
+
 config DRM_DEBUG_MM
 	bool "Insert extra checks and debug info into the DRM range managers"
 	default n

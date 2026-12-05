@@ -275,12 +275,21 @@ static inline struct drm_printer drm_debug_printer(const char *prefix)
 __printf(3, 4)
 void drm_dev_printk(const struct device *dev, const char *level,
 		    const char *format, ...);
+#ifdef CONFIG_DRM_DEBUG_PRINT
 __printf(3, 4)
 void drm_dev_dbg(const struct device *dev, unsigned int category,
 		 const char *format, ...);
 
 __printf(2, 3)
 void drm_dbg(unsigned int category, const char *format, ...);
+#else
+static inline __printf(3, 4)
+void drm_dev_dbg(const struct device *dev, unsigned int category,
+		 const char *format, ...) { }
+
+static inline __printf(2, 3)
+void drm_dbg(unsigned int category, const char *format, ...) { }
+#endif
 __printf(1, 2)
 void drm_err(const char *format, ...);
 
