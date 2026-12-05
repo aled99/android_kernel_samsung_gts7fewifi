@@ -7530,6 +7530,28 @@ fail:
  *
  * preempt must be disabled.
  */
+#ifdef CONFIG_SCHED_CASS
+#include "cass.c"
+
+unsigned int __read_mostly sysctl_sched_cass;
+
+/* Returns true if CASS should place @p rather than WALT */
+static inline bool cass_wants_task(struct task_struct *p)
+{
+	unsigned int mode = READ_ONCE(sysctl_sched_cass);
+
+	if (likely(!mode))
+		return false;
+
+	/* WALT's boosts (sched_boost, per-task boost) pick big CPUs on purpose */
+	if (task_placement_boost_enabled(p) || per_task_boost(p) > 0)
+		return false;
+
+	/* Related thread groups are packed by WALT for frame-aware freq */
+	return mode == 2 || !task_in_related_thread_group(p);
+}
+#endif
+
 static int
 #ifdef CONFIG_SCHED_WALT
 select_task_rq_fair(struct task_struct *p, int prev_cpu, int sd_flag, int wake_flags,
@@ -7549,6 +7571,15 @@ select_task_rq_fair(struct task_struct *p, int prev_cpu, int sd_flag, int wake_f
 			wake_flags, &target_cpu);
 	if (target_cpu >= 0)
 		return target_cpu;
+
+#ifdef CONFIG_SCHED_CASS
+	if (cass_wants_task(p)) {
+		target_cpu = cass_select_task_rq_fair(p, prev_cpu, sd_flag,
+						      wake_flags);
+		if (target_cpu >= 0)
+			return target_cpu;
+	}
+#endif
 
 	if (sched_energy_enabled()) {
 		rcu_read_lock();
