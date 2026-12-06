@@ -35,6 +35,10 @@ def interpret_warning(line):
     line = line.rstrip().decode()
     m = warning_re.match(line)
     if m and m.group(2) not in allowed_warnings:
+        if os.environ.get("KBUILD_WARN_ONLY"):
+            # survey mode: report every warning but keep building
+            print("forbidden warning (ignored):", m.group(2))
+            return
         print("error, forbidden warning:", m.group(2))
 
         # If there is a warning, remove any object if it exists.
