@@ -1788,8 +1788,14 @@ config CC_HAVE_STACKPROTECTOR_SYSREG
 	def_bool $(cc-option,-mstack-protector-guard=sysreg -mstack-protector-guard-reg=sp_el0 -mstack-protector-guard-offset=0)
 
 config STACKPROTECTOR_PER_TASK
-	def_bool y
+	bool "Use a per-task stack protector canary"
 	depends on STACKPROTECTOR && CC_HAVE_STACKPROTECTOR_SYSREG
+	help
+	  Read the stack canary from the task struct (via sp_el0) instead of
+	  the global __stack_chk_guard. The kernel then stops exporting
+	  __stack_chk_guard, which the stock prebuilt vendor modules (built
+	  with clang 11, no sysreg support) import, so they would fail to
+	  load. Only enable this when every module is rebuilt from source.
 
 endmenu
 
