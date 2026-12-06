@@ -800,6 +800,10 @@ KBUILD_CFLAGS += -Wno-tautological-compare
 # See modpost pattern 2
 KBUILD_CFLAGS += -mno-global-merge
 KBUILD_CFLAGS += $(call cc-disable-warning, undefined-optimized)
+# Newer clang: the upstream fixes for these change struct layouts that the
+# stock vendor modules depend on (inet_connection_sock, struct request).
+KBUILD_CFLAGS += $(call cc-disable-warning, single-bit-bitfield-constant-conversion)
+KBUILD_CFLAGS += $(call cc-disable-warning, align-mismatch)
 # Let clang inline small fixed-size memcpy/memset/strlen etc. (AOSP 5.4
 # builds without -fno-builtin too); code that must not, opts out locally.
 
