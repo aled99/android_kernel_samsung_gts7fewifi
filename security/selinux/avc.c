@@ -37,8 +37,15 @@
 #endif
 // ] SEC_SELINUX_PORTING_COMMON
 
-#define AVC_CACHE_SLOTS			512
-#define AVC_DEF_CACHE_THRESHOLD		512
+/*
+ * Android's policy keeps ~2900 AVC entries hot during normal use (measured
+ * on SM-T733 / Android 16). With the upstream 512-entry threshold the cache
+ * thrashed: avtab_search_node() (the miss path) was ~3.2% of kernel cycles
+ * in a launch/scroll profile, ~0.24% with a 4096 threshold. More slots keep
+ * the hash chains short at that size.
+ */
+#define AVC_CACHE_SLOTS			2048
+#define AVC_DEF_CACHE_THRESHOLD		4096
 #define AVC_CACHE_RECLAIM		16
 
 #ifdef CONFIG_SECURITY_SELINUX_AVC_STATS
