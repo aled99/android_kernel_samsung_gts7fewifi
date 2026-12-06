@@ -1435,7 +1435,7 @@ static int ncm_bind(struct usb_configuration *c, struct usb_function *f)
 	struct usb_composite_dev *cdev = c->cdev;
 	struct f_ncm		*ncm = func_to_ncm(f);
 	struct usb_string	*us;
-	int			status;
+	int			status = 0;
 	struct usb_ep		*ep;
 	struct f_ncm_opts	*ncm_opts;
 
@@ -1476,6 +1476,11 @@ static int ncm_bind(struct usb_configuration *c, struct usb_function *f)
 			goto error;
 		}
 		ncm_opts->bound = true;
+	} else {
+		/* 5.4.263: always set the current gadget on (re)bind */
+		mutex_lock(&ncm_opts->lock);
+		gether_set_gadget(ncm_opts->net, cdev->gadget);
+		mutex_unlock(&ncm_opts->lock);
 	}
 
 	/* export host's Ethernet address in CDC format */
