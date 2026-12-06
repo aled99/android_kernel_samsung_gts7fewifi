@@ -14,6 +14,7 @@
 #include <linux/uidgid.h>
 #include <uapi/linux/android/binderfs.h>
 #include "binder_alloc.h"
+#include "dbitmap.h"
 
 struct binder_context {
 	struct binder_node *binder_context_mgr_node;
@@ -498,7 +499,14 @@ struct binder_proc {
 struct binder_proc_ext {
 	struct binder_proc proc;
 	const struct cred *cred;
+	/* available reference descriptors (protected by proc->outer_lock) */
+	struct dbitmap dmap;
 };
+
+static inline struct dbitmap *binder_proc_dmap(struct binder_proc *proc)
+{
+	return &container_of(proc, struct binder_proc_ext, proc)->dmap;
+}
 
 static inline const struct cred *binder_get_cred(struct binder_proc *proc)
 {
