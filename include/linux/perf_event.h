@@ -730,6 +730,14 @@ struct perf_event {
 	/* Is this event shared with other events */
 	bool				shared;
 #endif
+#ifndef __GENKSYMS__
+	/*
+	 * 5.4.269 "perf: Disallow mis-matched inherited group reads".
+	 * Kept at the end and hidden from genksyms so the layout and CRCs
+	 * seen by the stock vendor modules stay unchanged.
+	 */
+	unsigned int			group_generation;
+#endif
 #endif /* CONFIG_PERF_EVENTS */
 };
 
