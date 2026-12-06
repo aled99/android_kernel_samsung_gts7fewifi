@@ -800,7 +800,8 @@ KBUILD_CFLAGS += -Wno-tautological-compare
 # See modpost pattern 2
 KBUILD_CFLAGS += -mno-global-merge
 KBUILD_CFLAGS += $(call cc-disable-warning, undefined-optimized)
-KBUILD_CFLAGS += -fno-builtin
+# Let clang inline small fixed-size memcpy/memset/strlen etc. (AOSP 5.4
+# builds without -fno-builtin too); code that must not, opts out locally.
 
 # Clang may emit a warning when a const variable, such as the dummy variables
 # in typecheck(), or const member of an aggregate type are not initialized,
