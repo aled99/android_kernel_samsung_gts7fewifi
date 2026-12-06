@@ -45,6 +45,10 @@ int uncached_logk_pc(enum logk_event_type log_type, void *caller,
  */
 int uncached_logk(enum logk_event_type log_type, void *data);
 
+#endif /* CONFIG_QCOM_RTB */
+
+#if defined(CONFIG_QCOM_RTB) && defined(CONFIG_QCOM_RTB_IO_LOG)
+
 #define ETB_WAYPOINT  do { \
 				BRANCH_TO_NEXT_ISTR; \
 				nop(); \
@@ -206,14 +210,16 @@ int uncached_logk(enum logk_event_type log_type, void *data);
 	({ __iowmb(); writel_relaxed_no_log((v), (c)); })
 #define writeq_no_log(v, c) \
 	({ __iowmb(); writeq_relaxed_no_log((v), (c)); })
-#else
+#else /* !(CONFIG_QCOM_RTB && CONFIG_QCOM_RTB_IO_LOG) */
 
+#ifndef CONFIG_QCOM_RTB
 static inline int uncached_logk_pc(enum logk_event_type log_type,
 					void *caller,
 					void *data) { return 0; }
 
 static inline int uncached_logk(enum logk_event_type log_type,
 					void *data) { return 0; }
+#endif
 
 #define readb_no_log(c)			readb(c)
 #define readw_no_log(c)			readw(c)

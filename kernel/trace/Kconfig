@@ -145,6 +145,17 @@ config QCOM_RTB_QGKI
 	  compatibilities are not applicable as exported symbols' CRC changes
 	  with the arch specific header inclusion.
 
+config QCOM_RTB_IO_LOG
+	bool "Log MMIO register accesses to the RTB"
+	depends on QCOM_RTB
+	default y
+	help
+	  Route the kernel's own readX_relaxed()/writeX_relaxed() through
+	  uncached_logk() (plus ETB waypoints), so register accesses show up
+	  in RAM dumps. This costs an out-of-line call on every MMIO access.
+	  Say N to compile the hooks out; uncached_logk() stays built and
+	  exported for modules that call it directly.
+
 config QCOM_RTB_SEPARATE_CPUS
 	bool "Separate entries for each cpu"
 	depends on QCOM_RTB
