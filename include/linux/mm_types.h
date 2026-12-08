@@ -275,7 +275,14 @@ struct vm_region {
 						* this region */
 };
 
-#ifdef CONFIG_USERFAULTFD
+/*
+ * The stock module ABI of this kernel was built without CONFIG_USERFAULTFD,
+ * i.e. with an empty vm_userfaultfd_ctx in the middle of vm_area_struct.
+ * With it enabled the context lives in ANDROID_KABI_RESERVE(1) instead, and
+ * genksyms keeps seeing the original layout so symbol CRCs don't change.
+ */
+#if defined(CONFIG_USERFAULTFD) && !defined(__GENKSYMS__)
+#define VM_UFFD_CTX_IN_KABI_RESERVE
 #define NULL_VM_UFFD_CTX ((struct vm_userfaultfd_ctx) { NULL, })
 struct vm_userfaultfd_ctx {
 	struct userfaultfd_ctx *ctx;
@@ -361,12 +368,18 @@ struct vm_area_struct {
 #ifdef CONFIG_NUMA
 	struct mempolicy *vm_policy;	/* NUMA policy for the VMA */
 #endif
+#ifndef VM_UFFD_CTX_IN_KABI_RESERVE
 	struct vm_userfaultfd_ctx vm_userfaultfd_ctx;
+#endif
 #ifdef CONFIG_SPECULATIVE_PAGE_FAULT
 	seqcount_t vm_sequence;
 	atomic_t vm_ref_count;		/* see vma_get(), vma_put() */
 #endif
+#ifdef VM_UFFD_CTX_IN_KABI_RESERVE
+	ANDROID_KABI_USE(1, struct vm_userfaultfd_ctx vm_userfaultfd_ctx);
+#else
 	ANDROID_KABI_RESERVE(1);
+#endif
 	ANDROID_KABI_RESERVE(2);
 	ANDROID_KABI_RESERVE(3);
 	ANDROID_KABI_RESERVE(4);
