@@ -686,6 +686,8 @@ int kgsl_context_init(struct kgsl_device_private *dev_priv,
 		 */
 
 		kthread_flush_worker(device->events_worker);
+		if (device->events_lp_worker)
+			kthread_flush_worker(device->events_lp_worker);
 		id = _kgsl_get_context_id(device);
 	}
 
@@ -2262,7 +2264,7 @@ static long gpumem_free_entry_on_timestamp(struct kgsl_device *device,
 	kgsl_readtimestamp(device, context, KGSL_TIMESTAMP_RETIRED, &temp);
 	trace_kgsl_mem_timestamp_queue(device, entry, context->id, temp,
 		timestamp);
-	ret = kgsl_add_event(device, &context->events,
+	ret = kgsl_add_low_prio_event(device, &context->events,
 		timestamp, gpumem_free_func, entry);
 
 	if (ret)
@@ -4540,6 +4542,11 @@ int kgsl_device_platform_probe(struct kgsl_device *device)
 					   SCHED_FIFO, &param);
 	}
 
+	/* Optional: low priority events fall back to events_worker */
+	device->events_lp_worker = kthread_create_worker(0, "kgsl-events-lp");
+	if (IS_ERR(device->events_lp_worker))
+		device->events_lp_worker = NULL;
+
 	/* This can return -EPROBE_DEFER */
 	status = kgsl_mmu_probe(device);
 	if (status != 0)
@@ -4564,6 +4571,10 @@ int kgsl_device_platform_probe(struct kgsl_device *device)
 	return 0;
 
 error_pwrctrl_close:
+	if (device->events_lp_worker) {
+		kthread_destroy_worker(device->events_lp_worker);
+		device->events_lp_worker = NULL;
+	}
 	if (device->events_worker) {
 		kthread_destroy_worker(device->events_worker);
 		device->events_worker = NULL;
@@ -4577,6 +4588,10 @@ error:
 
 void kgsl_device_platform_remove(struct kgsl_device *device)
 {
+	if (device->events_lp_worker) {
+		kthread_destroy_worker(device->events_lp_worker);
+		device->events_lp_worker = NULL;
+	}
 	if (device->events_worker) {
 		kthread_destroy_worker(device->events_worker);
 		device->events_worker = NULL;

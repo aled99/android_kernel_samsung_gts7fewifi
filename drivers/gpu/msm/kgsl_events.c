@@ -21,7 +21,7 @@ static inline void signal_event(struct kgsl_device *device,
 {
 	list_del(&event->node);
 	event->result = result;
-	kthread_queue_work(device->events_worker, &event->work);
+	kthread_queue_work(event->worker, &event->work);
 }
 
 /**
@@ -226,8 +226,9 @@ bool kgsl_event_pending(struct kgsl_device *device,
  * @func: Callback function for the event
  * @priv: Private data to send to the callback function
  */
-int kgsl_add_event(struct kgsl_device *device, struct kgsl_event_group *group,
-		unsigned int timestamp, kgsl_event_func func, void *priv)
+static int kgsl_add_event_common(struct kgsl_device *device,
+		struct kgsl_event_group *group, unsigned int timestamp,
+		kgsl_event_func func, void *priv, bool low_prio)
 {
 	unsigned int queued;
 	struct kgsl_context *context = group->context;
@@ -269,6 +270,8 @@ int kgsl_add_event(struct kgsl_device *device, struct kgsl_event_group *group,
 	event->group = group;
 
 	kthread_init_work(&event->work, _kgsl_event_worker);
+	event->worker = (low_prio && device->events_lp_worker) ?
+		device->events_lp_worker : device->events_worker;
 
 	trace_kgsl_register_event(KGSL_CONTEXT_ID(context), timestamp, func);
 
@@ -283,7 +286,7 @@ int kgsl_add_event(struct kgsl_device *device, struct kgsl_event_group *group,
 
 	if (timestamp_cmp(retired, timestamp) >= 0) {
 		event->result = KGSL_EVENT_RETIRED;
-		kthread_queue_work(device->events_worker, &event->work);
+		kthread_queue_work(event->worker, &event->work);
 		spin_unlock(&group->lock);
 		return 0;
 	}
@@ -294,6 +297,26 @@ int kgsl_add_event(struct kgsl_device *device, struct kgsl_event_group *group,
 	spin_unlock(&group->lock);
 
 	return 0;
+}
+
+int kgsl_add_event(struct kgsl_device *device, struct kgsl_event_group *group,
+		unsigned int timestamp, kgsl_event_func func, void *priv)
+{
+	return kgsl_add_event_common(device, group, timestamp, func, priv,
+				     false);
+}
+
+/*
+ * Same as kgsl_add_event(), but the callback runs on a SCHED_NORMAL worker
+ * instead of the SCHED_FIFO kgsl-events one. For work such as freeing GPU
+ * memory that must not delay fence and sync callbacks.
+ */
+int kgsl_add_low_prio_event(struct kgsl_device *device,
+		struct kgsl_event_group *group, unsigned int timestamp,
+		kgsl_event_func func, void *priv)
+{
+	return kgsl_add_event_common(device, group, timestamp, func, priv,
+				     true);
 }
 
 void kgsl_process_event_groups(struct kgsl_device *device)

@@ -294,6 +294,8 @@ struct kgsl_device {
 
 	int reset_counter; /* Track how many GPU core resets have occurred */
 	struct kthread_worker *events_worker;
+	/** @events_lp_worker: CFS worker for low priority (memory free) events */
+	struct kthread_worker *events_lp_worker;
 
 	/* Number of active contexts seen globally for this device */
 	int active_context_count;
@@ -716,6 +718,9 @@ bool kgsl_event_pending(struct kgsl_device *device,
 		kgsl_event_func func, void *priv);
 int kgsl_add_event(struct kgsl_device *device, struct kgsl_event_group *group,
 		unsigned int timestamp, kgsl_event_func func, void *priv);
+int kgsl_add_low_prio_event(struct kgsl_device *device,
+		struct kgsl_event_group *group, unsigned int timestamp,
+		kgsl_event_func func, void *priv);
 void kgsl_process_event_group(struct kgsl_device *device,
 	struct kgsl_event_group *group);
 void kgsl_flush_event_group(struct kgsl_device *device,

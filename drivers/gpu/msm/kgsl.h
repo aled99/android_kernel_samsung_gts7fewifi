@@ -310,6 +310,7 @@ struct kgsl_event {
 	struct kthread_work work;
 	int result;
 	struct kgsl_event_group *group;
+	struct kthread_worker *worker;
 };
 
 typedef int (*readtimestamp_func)(struct kgsl_device *, void *,
