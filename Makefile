@@ -1,9 +1,7 @@
 # SPDX-License-Identifier: GPL-2.0
 VERSION = 5
 PATCHLEVEL = 4
-SUBLEVEL = 254
-# Sources are 5.4.302 (android11-5.4-lts merges); SUBLEVEL stays 254 so the
-# release string / vermagic matches the stock vendor modules.
+SUBLEVEL = 302
 EXTRAVERSION =
 NAME = Kleptomaniac Octopus
 
