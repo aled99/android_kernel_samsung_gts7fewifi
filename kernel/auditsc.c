@@ -921,6 +921,19 @@ int audit_alloc(struct task_struct *tsk)
 	if (likely(!audit_ever_enabled))
 		return 0; /* Return if not auditing. */
 
+	/*
+	 * Without any audit rules loaded a syscall context can only ever be a
+	 * dummy one, yet TIF_SYSCALL_AUDIT still sends every syscall of the
+	 * task through the slow entry/exit path. Android loads no rules and
+	 * only needs the SELinux AVC records, which don't depend on a
+	 * per-task context. Tasks created before rules get loaded stay
+	 * unaudited, like tasks created before audit was enabled.
+	 */
+	if (!READ_ONCE(audit_n_rules)) {
+		clear_tsk_thread_flag(tsk, TIF_SYSCALL_AUDIT);
+		return 0;
+	}
+
 	state = audit_filter_task(tsk, &key);
 	if (state == AUDIT_DISABLED) {
 		clear_tsk_thread_flag(tsk, TIF_SYSCALL_AUDIT);
