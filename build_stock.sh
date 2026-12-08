@@ -6,7 +6,8 @@
 #                + vendor/gts7fewifi_custom.config (our changes; STOCK_ONLY=1 skips it)
 #   - compiler:  AOSP clang-r383902b1 (clang 11.0.2), the one stock was built with
 #   - linker:    ld.lld (required, otherwise Kconfig drops LTO_CLANG/CFI_CLANG)
-#   - release:   5.4.254-qgki-28692233-abT733XXS9DYF1 (must equal stock vermagic)
+#   - release:   5.4.<SUBLEVEL>-qgki-28692233-abT733XXS9DYF1; only the part after
+#                the version must equal stock vermagic (MODVERSIONS skips it)
 #
 # Samsung's build_kernel.sh is kept untouched for reference; it uses GNU ld and
 # clang 10, which produces a kernel whose symbol CRCs don't match stock.
@@ -127,7 +128,7 @@ for opt in CONFIG_LTO_CLANG CONFIG_CFI_CLANG CONFIG_LD_IS_LLD; do
 	grep -q "^$opt=y" "$OUT/.config" || { echo "error: $opt is not set in $OUT/.config" >&2; exit 1; }
 done
 release=$(cat "$OUT/include/config/kernel.release")
-expected="5.4.254-qgki$STOCK_LOCALVERSION"
+expected="$(make -s kernelversion)-qgki$STOCK_LOCALVERSION"
 [ "$release" = "$expected" ] || { echo "error: kernel release '$release' != '$expected'" >&2; exit 1; }
 
 echo "Built $OUT/arch/arm64/boot/Image ($release)"
