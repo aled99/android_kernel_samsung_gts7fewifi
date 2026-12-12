@@ -11,6 +11,7 @@
 #include <linux/gfp.h>
 #include <linux/kernel_stat.h>
 #include <linux/swap.h>
+#include <linux/mm_inline.h>
 #include <linux/swapops.h>
 #include <linux/init.h>
 #include <linux/pagemap.h>
@@ -112,7 +113,13 @@ void show_swap_cache_info(void)
  * add_to_swap_cache resembles add_to_page_cache_locked on swapper_space,
  * but sets SwapCache flag and private instead of mapping and index.
  */
-int add_to_swap_cache(struct page *page, swp_entry_t entry, gfp_t gfp)
+/*
+ * MGLRU on 5.4: the swap cache keeps shadow entries (as since 5.9) so that
+ * anon refaults can be detected. They are only stored while MGLRU is on, and
+ * cleared when the swap slot is freed (clear_shadow_from_swap_cache()).
+ */
+int add_to_swap_cache_shadow(struct page *page, swp_entry_t entry, gfp_t gfp,
+			     void **shadowp)
 {
 	struct address_space *address_space = swap_address_space(entry);
 	pgoff_t idx = swp_offset(entry);
@@ -132,9 +139,16 @@ int add_to_swap_cache(struct page *page, swp_entry_t entry, gfp_t gfp)
 		if (xas_error(&xas))
 			goto unlock;
 		for (i = 0; i < nr; i++) {
+			void *old;
+
 			VM_BUG_ON_PAGE(xas.xa_index != idx + i, page);
 			set_page_private(page + i, entry.val + i);
-			xas_store(&xas, page);
+			old = xas_store(&xas, page);
+			if (xa_is_value(old)) {
+				address_space->nrexceptional--;
+				if (shadowp)
+					*shadowp = old;
+			}
 			xas_next(&xas);
 		}
 		address_space->nrpages += nr;
@@ -152,11 +166,17 @@ unlock:
 	return xas_error(&xas);
 }
 
+int add_to_swap_cache(struct page *page, swp_entry_t entry, gfp_t gfp)
+{
+	return add_to_swap_cache_shadow(page, entry, gfp, NULL);
+}
+
 /*
  * This must be called only on pages that have
  * been verified to be in the swap cache.
  */
-void __delete_from_swap_cache(struct page *page, swp_entry_t entry)
+void __delete_from_swap_cache_shadow(struct page *page, swp_entry_t entry,
+				     void *shadow)
 {
 	struct address_space *address_space = swap_address_space(entry);
 	int i, nr = hpage_nr_pages(page);
@@ -168,15 +188,66 @@ void __delete_from_swap_cache(struct page *page, swp_entry_t entry)
 	VM_BUG_ON_PAGE(PageWriteback(page), page);
 
 	for (i = 0; i < nr; i++) {
-		void *entry = xas_store(&xas, NULL);
+		void *entry = xas_store(&xas, shadow);
 		VM_BUG_ON_PAGE(entry != page, entry);
 		set_page_private(page + i, 0);
 		xas_next(&xas);
 	}
 	ClearPageSwapCache(page);
+	if (shadow)
+		address_space->nrexceptional += nr;
 	address_space->nrpages -= nr;
 	__mod_node_page_state(page_pgdat(page), NR_FILE_PAGES, -nr);
 	ADD_CACHE_INFO(del_total, nr);
+}
+
+void __delete_from_swap_cache(struct page *page, swp_entry_t entry)
+{
+	__delete_from_swap_cache_shadow(page, entry, NULL);
+}
+
+/* from 5.9: the shadow left by the last eviction of this swap slot */
+void *get_shadow_from_swap_cache(swp_entry_t entry)
+{
+	struct address_space *address_space = swap_address_space(entry);
+	struct page *page;
+
+	page = xa_load(&address_space->i_pages, swp_offset(entry));
+	if (xa_is_value(page))
+		return page;
+	return NULL;
+}
+
+/* from 5.9: drop the shadow entries of freed swap slots [begin, end] */
+void clear_shadow_from_swap_cache(int type, unsigned long begin,
+				  unsigned long end)
+{
+	unsigned long curr = begin;
+	void *old;
+
+	for (;;) {
+		unsigned long nr_shadows = 0;
+		swp_entry_t entry = swp_entry(type, curr);
+		struct address_space *address_space = swap_address_space(entry);
+		XA_STATE(xas, &address_space->i_pages, curr);
+
+		xa_lock_irq(&address_space->i_pages);
+		xas_for_each(&xas, old, end) {
+			if (!xa_is_value(old))
+				continue;
+			xas_store(&xas, NULL);
+			nr_shadows++;
+		}
+		address_space->nrexceptional -= nr_shadows;
+		xa_unlock_irq(&address_space->i_pages);
+
+		/* search the next swapcache until we meet end */
+		curr >>= SWAP_ADDRESS_SPACE_SHIFT;
+		curr++;
+		curr <<= SWAP_ADDRESS_SPACE_SHIFT;
+		if (curr > end)
+			break;
+	}
 }
 
 /**
@@ -363,6 +434,7 @@ struct page *__read_swap_cache_async(swp_entry_t entry, gfp_t gfp_mask,
 {
 	struct page *found_page = NULL, *new_page = NULL;
 	struct swap_info_struct *si;
+	void *shadow;
 	int err;
 	*new_page_allocated = false;
 
@@ -419,9 +491,13 @@ struct page *__read_swap_cache_async(swp_entry_t entry, gfp_t gfp_mask,
 		/* May fail (-ENOMEM) if XArray node allocation failed. */
 		__SetPageLocked(new_page);
 		__SetPageSwapBacked(new_page);
-		err = add_to_swap_cache(new_page, entry,
-					gfp_mask & GFP_RECLAIM_MASK);
+		shadow = NULL;
+		err = add_to_swap_cache_shadow(new_page, entry,
+					       gfp_mask & GFP_RECLAIM_MASK,
+					       &shadow);
 		if (likely(!err)) {
+			if (shadow && lru_gen_enabled())
+				workingset_refault(new_page, shadow);
 			/* Initiate read into locked page */
 			SetPageWorkingset(new_page);
 			lru_cache_add_anon(new_page);

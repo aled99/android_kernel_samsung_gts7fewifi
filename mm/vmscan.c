@@ -981,8 +981,19 @@ static int __remove_mapping(struct address_space *mapping, struct page *page,
 
 	if (PageSwapCache(page)) {
 		swp_entry_t swap = { .val = page_private(page) };
+		void *shadow = NULL;
+
+		/*
+		 * MGLRU: remember anon evictions too (as since 5.9), so that
+		 * refaults feed back into the anon/file balance. Must be done
+		 * before mem_cgroup_swapout() clears page->mem_cgroup, and only
+		 * for charged pages (readahead pages are charged at fault time).
+		 */
+		if (lru_gen_enabled() && reclaimed &&
+		    (mem_cgroup_disabled() || page_memcg(page)))
+			shadow = workingset_eviction(page);
 		mem_cgroup_swapout(page, swap);
-		__delete_from_swap_cache(page, swap);
+		__delete_from_swap_cache_shadow(page, swap, shadow);
 		xa_unlock_irqrestore(&mapping->i_pages, flags);
 		put_swap_page(page, swap);
 	} else {

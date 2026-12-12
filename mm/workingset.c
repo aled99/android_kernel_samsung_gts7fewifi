@@ -264,7 +264,12 @@ static void lru_gen_refault(struct page *page, void *shadow)
 	rcu_read_lock();
 
 	memcg = page_memcg_rcu(page);
-	if (memcg_id != mem_cgroup_id(memcg))
+	if (!memcg) {
+		/* 5.4 charges swapped-in pages later: use the shadow's memcg */
+		memcg = mem_cgroup_from_id(memcg_id);
+		if (!mem_cgroup_disabled() && !memcg)
+			goto unlock;
+	} else if (memcg_id != mem_cgroup_id(memcg))
 		goto unlock;
 
 	lruvec = mem_cgroup_lruvec(pgdat, memcg);
