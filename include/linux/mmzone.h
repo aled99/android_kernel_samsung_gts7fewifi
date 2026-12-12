@@ -365,6 +365,10 @@ struct zone_reclaim_stat {
 
 struct lruvec;
 
+#ifndef ANON_AND_FILE
+#define ANON_AND_FILE		2
+#endif
+
 #define LRU_GEN_MASK		((BIT(LRU_GEN_WIDTH) - 1) << LRU_GEN_PGOFF)
 #define LRU_REFS_MASK		((BIT(LRU_REFS_WIDTH) - 1) << LRU_REFS_PGOFF)
 
