@@ -57,7 +57,8 @@
 #include <asm/stacktrace.h>
 #include <trace/hooks/minidump.h>
 
-#if defined(CONFIG_STACKPROTECTOR) && !defined(CONFIG_STACKPROTECTOR_PER_TASK)
+/* also without CONFIG_STACKPROTECTOR: the stock vendor modules use it */
+#if !defined(CONFIG_STACKPROTECTOR_PER_TASK)
 #include <linux/stackprotector.h>
 unsigned long __stack_chk_guard __ro_after_init;
 EXPORT_SYMBOL(__stack_chk_guard);

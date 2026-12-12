@@ -739,7 +739,8 @@ static __init int register_warn_debugfs(void)
 device_initcall(register_warn_debugfs);
 #endif
 
-#ifdef CONFIG_STACKPROTECTOR
+/* also without CONFIG_STACKPROTECTOR: the stock vendor modules use it */
+#if 1
 
 /*
  * Called when gcc's -fstack-protector feature is used, and

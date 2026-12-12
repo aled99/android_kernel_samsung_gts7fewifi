@@ -971,10 +971,11 @@ struct task_struct {
 	pid_t				pid;
 	pid_t				tgid;
 
-#ifdef CONFIG_STACKPROTECTOR
-	/* Canary value for the -fstack-protector GCC feature: */
+	/*
+	 * Canary value for the -fstack-protector GCC feature. Kept without
+	 * CONFIG_STACKPROTECTOR: same task_struct layout as the stock kernel.
+	 */
 	unsigned long			stack_canary;
-#endif
 	/*
 	 * Pointers to the (original) parent process, youngest child, younger sibling,
 	 * older sibling, respectively.  (p->father can be replaced with
