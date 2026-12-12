@@ -132,6 +132,10 @@ static __always_inline void check_object_size(const void *ptr, unsigned long n,
 		__check_object_size(ptr, n, to_user);
 }
 #else
+/* no-op, still exported for the stock vendor modules (mm/util.c) */
+extern void __check_object_size(const void *ptr, unsigned long n,
+					bool to_user);
+
 static inline void check_object_size(const void *ptr, unsigned long n,
 				     bool to_user)
 { }

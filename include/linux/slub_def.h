@@ -117,9 +117,11 @@ struct kmem_cache {
 #endif
 #endif
 
-#ifdef CONFIG_SLAB_FREELIST_HARDENED
+	/*
+	 * Kept without CONFIG_SLAB_FREELIST_HARDENED too: same layout and
+	 * symbol CRCs as the stock kernel the vendor modules were built for.
+	 */
 	unsigned long random;
-#endif
 
 #ifdef CONFIG_NUMA
 	/*

@@ -951,3 +951,15 @@ int memcmp_pages(struct page *page1, struct page *page2)
 	kunmap_atomic(addr1);
 	return ret;
 }
+
+#ifndef CONFIG_HARDENED_USERCOPY
+/*
+ * The stock vendor modules were built with CONFIG_HARDENED_USERCOPY and
+ * call this from their inline check_object_size(). Keep the symbol (same
+ * prototype, so same CRC) as a no-op.
+ */
+void __check_object_size(const void *ptr, unsigned long n, bool to_user)
+{
+}
+EXPORT_SYMBOL(__check_object_size);
+#endif
