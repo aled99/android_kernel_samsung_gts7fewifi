@@ -15,6 +15,13 @@
 		.mask	= 0x000fffff,	\
 	}
 
+/* same id/mask as the QCOM CoreSight drivers (CTI, TPDA, TPDM, TGU) */
+#define QCOM_PROXY_CONSUMER_QCOM_CS_ID(pid)		\
+	{				\
+		.id	= pid,		\
+		.mask	= 0x0003ffff,	\
+	}
+
 /*
  * of_match table that contains a list of compatible strings for the
  * drivers that are disabled, but needed to make an appearance to
@@ -78,16 +85,16 @@ static const struct amba_id qcom_proxy_amba_of_consumer_match[] = {
 	QCOM_PROXY_CONSUMER_AMBA_ID(0x000bb963), /* STM500 */
 #endif
 #if !IS_ENABLED(CONFIG_CORESIGHT_CTI)
-	QCOM_PROXY_CONSUMER_AMBA_ID(0x0003b966), /* CTI */
+	QCOM_PROXY_CONSUMER_QCOM_CS_ID(0x0003b966), /* CTI */
 #endif
 #if !IS_ENABLED(CONFIG_CORESIGHT_TPDA)
-	QCOM_PROXY_CONSUMER_AMBA_ID(0x0003b969), /* TPDA */
+	QCOM_PROXY_CONSUMER_QCOM_CS_ID(0x0003b969), /* TPDA */
 #endif
 #if !IS_ENABLED(CONFIG_CORESIGHT_TPDM)
-	QCOM_PROXY_CONSUMER_AMBA_ID(0x0003b968), /* TPDM */
+	QCOM_PROXY_CONSUMER_QCOM_CS_ID(0x0003b968), /* TPDM */
 #endif
 #if !IS_ENABLED(CONFIG_CORESIGHT_TGU)
-	QCOM_PROXY_CONSUMER_AMBA_ID(0x0003b999), /* TGU */
+	QCOM_PROXY_CONSUMER_QCOM_CS_ID(0x0003b999), /* TGU */
 #endif
 	{}
 };
