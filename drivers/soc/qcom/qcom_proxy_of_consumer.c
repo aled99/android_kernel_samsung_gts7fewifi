@@ -27,6 +27,24 @@ static const struct of_device_id qcom_proxy_of_consumer_match[] = {
 #if !IS_ENABLED(CONFIG_MSM_JTAGV8)
 	{ .compatible = "qcom,jtagv8-mm"},
 #endif
+	/* CoreSight platform devices whose drivers are disabled */
+#if !IS_ENABLED(CONFIG_CORESIGHT_LINKS_AND_SINKS)
+	{ .compatible = "arm,coresight-static-funnel"},
+	{ .compatible = "arm,coresight-replicator"},
+	{ .compatible = "arm,coresight-static-replicator"},
+#endif
+#if !IS_ENABLED(CONFIG_CORESIGHT_CSR)
+	{ .compatible = "qcom,coresight-csr"},
+#endif
+#if !IS_ENABLED(CONFIG_CORESIGHT_HWEVENT)
+	{ .compatible = "qcom,coresight-hwevent"},
+#endif
+#if !IS_ENABLED(CONFIG_CORESIGHT_DUMMY)
+	{ .compatible = "qcom,coresight-dummy"},
+#endif
+#if !IS_ENABLED(CONFIG_CORESIGHT_REMOTE_ETM)
+	{ .compatible = "qcom,coresight-remote-etm"},
+#endif
 	{}
 };
 
@@ -41,6 +59,35 @@ static const struct amba_id qcom_proxy_amba_of_consumer_match[] = {
 	QCOM_PROXY_CONSUMER_AMBA_ID(0x000f0211), /* QCOM Kryo */
 	QCOM_PROXY_CONSUMER_AMBA_ID(0x000bb802), /* QCOM Kryo 385 Cortex-A55 */
 	QCOM_PROXY_CONSUMER_AMBA_ID(0x000bb803), /* QCOM Kryo 385 Cortex-A75 */
+#endif
+	/* CoreSight AMBA devices whose drivers are disabled */
+#if !IS_ENABLED(CONFIG_CORESIGHT_LINKS_AND_SINKS)
+	QCOM_PROXY_CONSUMER_AMBA_ID(0x000bb908), /* funnel */
+	QCOM_PROXY_CONSUMER_AMBA_ID(0x000bb9eb), /* funnel (SoC-600) */
+	QCOM_PROXY_CONSUMER_AMBA_ID(0x000bb909), /* replicator */
+	QCOM_PROXY_CONSUMER_AMBA_ID(0x000bb9ec), /* replicator (SoC-600) */
+#endif
+#if !IS_ENABLED(CONFIG_CORESIGHT_LINK_AND_SINK_TMC)
+	QCOM_PROXY_CONSUMER_AMBA_ID(0x000bb961), /* TMC */
+	QCOM_PROXY_CONSUMER_AMBA_ID(0x000bb9e8), /* TMC-ETR/ETS (SoC-600) */
+	QCOM_PROXY_CONSUMER_AMBA_ID(0x000bb9e9), /* TMC-ETB (SoC-600) */
+	QCOM_PROXY_CONSUMER_AMBA_ID(0x000bb9ea), /* TMC-ETF (SoC-600) */
+#endif
+#if !IS_ENABLED(CONFIG_CORESIGHT_STM)
+	QCOM_PROXY_CONSUMER_AMBA_ID(0x000bb962), /* STM32 */
+	QCOM_PROXY_CONSUMER_AMBA_ID(0x000bb963), /* STM500 */
+#endif
+#if !IS_ENABLED(CONFIG_CORESIGHT_CTI)
+	QCOM_PROXY_CONSUMER_AMBA_ID(0x0003b966), /* CTI */
+#endif
+#if !IS_ENABLED(CONFIG_CORESIGHT_TPDA)
+	QCOM_PROXY_CONSUMER_AMBA_ID(0x0003b969), /* TPDA */
+#endif
+#if !IS_ENABLED(CONFIG_CORESIGHT_TPDM)
+	QCOM_PROXY_CONSUMER_AMBA_ID(0x0003b968), /* TPDM */
+#endif
+#if !IS_ENABLED(CONFIG_CORESIGHT_TGU)
+	QCOM_PROXY_CONSUMER_AMBA_ID(0x0003b999), /* TGU */
 #endif
 	{}
 };
