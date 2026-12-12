@@ -39,6 +39,11 @@ struct mm_walk_ops {
 			     struct mm_walk *walk);
 	int (*test_walk)(unsigned long addr, unsigned long next,
 			struct mm_walk *walk);
+#ifndef __GENKSYMS__
+	/* backport of the 5.6 p4d_entry hook, appended to keep the layout */
+	int (*p4d_entry)(p4d_t *p4d, unsigned long addr,
+			 unsigned long next, struct mm_walk *walk);
+#endif
 };
 
 /**

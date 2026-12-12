@@ -341,6 +341,11 @@ struct mem_cgroup {
 	struct deferred_split deferred_split_queue;
 #endif
 
+#if defined(CONFIG_LRU_GEN) && !defined(__GENKSYMS__)
+	/* per-memcg mm_struct list (MGLRU; hidden from genksyms) */
+	struct lru_gen_mm_list mm_list;
+#endif
+
 	struct mem_cgroup_per_node *nodeinfo[0];
 	/* WARNING: nodeinfo must be the last member here */
 };

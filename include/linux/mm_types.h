@@ -586,6 +586,95 @@ static inline cpumask_t *mm_cpumask(struct mm_struct *mm)
 	return (struct cpumask *)&mm->cpu_bitmap;
 }
 
+#ifdef CONFIG_LRU_GEN
+
+struct lru_gen_mm_list {
+	/* mm_struct list for page table walkers */
+	struct list_head fifo;
+	/* protects the list above */
+	spinlock_t lock;
+};
+
+void lru_gen_add_mm(struct mm_struct *mm);
+void lru_gen_del_mm(struct mm_struct *mm);
+#ifdef CONFIG_MEMCG
+void lru_gen_migrate_mm(struct mm_struct *mm);
+#endif
+
+/*
+ * 5.4 KABI: struct mm_struct cannot grow, so the per-mm MGLRU state lives in a
+ * separate allocation referenced from the (otherwise unused) vendor data slot.
+ * A NULL pointer (init_mm, efi_mm, allocation failure) only means that this
+ * mm_struct is never walked; the rmap path still ages its pages.
+ */
+struct lru_gen_mm {
+	/* this mm_struct is on lru_gen_mm_list */
+	struct list_head list;
+	/*
+	 * Set when switching to this mm_struct, as a hint of whether it has
+	 * been used since the last time per-node page table walkers cleared
+	 * the corresponding bits.
+	 */
+	unsigned long bitmap;
+#ifdef CONFIG_MEMCG
+	/* points to the memcg of "owner" above */
+	struct mem_cgroup *memcg;
+#endif
+	/* back pointer, replaces container_of() on the list node */
+	struct mm_struct *mm;
+};
+
+static inline struct lru_gen_mm *lru_gen_mm(struct mm_struct *mm)
+{
+	return (struct lru_gen_mm *)(unsigned long)mm->android_vendor_data1;
+}
+
+void lru_gen_init_mm(struct mm_struct *mm);
+void lru_gen_exit_mm(struct mm_struct *mm);
+
+static inline void lru_gen_use_mm(struct mm_struct *mm)
+{
+	struct lru_gen_mm *lgm = lru_gen_mm(mm);
+
+	/*
+	 * When the bitmap is set, page reclaim knows this mm_struct has been
+	 * used since the last time it cleared the bitmap. So it might be worth
+	 * walking the page tables of this mm_struct to clear the accessed bit.
+	 */
+	if (lgm)
+		WRITE_ONCE(lgm->bitmap, -1);
+}
+
+#else /* !CONFIG_LRU_GEN */
+
+static inline void lru_gen_add_mm(struct mm_struct *mm)
+{
+}
+
+static inline void lru_gen_del_mm(struct mm_struct *mm)
+{
+}
+
+#ifdef CONFIG_MEMCG
+static inline void lru_gen_migrate_mm(struct mm_struct *mm)
+{
+}
+#endif
+
+static inline void lru_gen_init_mm(struct mm_struct *mm)
+{
+}
+
+static inline void lru_gen_exit_mm(struct mm_struct *mm)
+{
+}
+
+static inline void lru_gen_use_mm(struct mm_struct *mm)
+{
+}
+
+#endif /* CONFIG_LRU_GEN */
+
 struct mmu_gather;
 extern void tlb_gather_mmu(struct mmu_gather *tlb, struct mm_struct *mm,
 				unsigned long start, unsigned long end);
