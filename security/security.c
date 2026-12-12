@@ -652,12 +652,16 @@ static void __init lsm_early_task(struct task_struct *task)
  * which has a dependency of CONFIG_KDP_CRED.
  * security_integrity_current is added to check integrity of credential context.
  * if CONFIG_KDP_CRED is disabled, it will always return 0.
+
+ *
+ * Not called from the hook macros in this kernel (performance): it was
+ * ~1% of kernel cycles, run on every LSM hook. KDP's hypervisor-side
+ * protection of struct cred is unaffected; only the re-check is gone.
  */
 #define call_void_hook(FUNC, ...)				\
 	do {							\
 		struct security_hook_list *P;			\
 								\
-		if(security_integrity_current()) break;		\
 		hlist_for_each_entry(P, &security_hook_heads.FUNC, list) \
 			P->hook.FUNC(__VA_ARGS__);		\
 	} while (0)
@@ -667,9 +671,6 @@ static void __init lsm_early_task(struct task_struct *task)
 	do {							\
 		struct security_hook_list *P;			\
 								\
-		RC = security_integrity_current();		\
-		if (RC != 0)					\
-			break;					\
 		hlist_for_each_entry(P, &security_hook_heads.FUNC, list) { \
 			RC = P->hook.FUNC(__VA_ARGS__);		\
 			if (RC != 0)				\
