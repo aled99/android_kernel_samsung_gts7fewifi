@@ -959,6 +959,10 @@ struct task_struct {
 	/* to be used once the psi infrastructure lands upstream. */
 	unsigned			use_memdelay:1;
 #endif
+#if defined(CONFIG_LRU_GEN) && !defined(__GENKSYMS__)
+	/* MGLRU: last in this word so no existing bit moves; hidden from genksyms */
+	unsigned			in_lru_fault:1;
+#endif
 
 	unsigned long			atomic_flags; /* Flags requiring atomic access. */
 
